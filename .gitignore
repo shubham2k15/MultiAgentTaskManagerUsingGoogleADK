@@ -1,0 +1,6 @@
+.env
+client_secret.json
+firebase_db.json
+*.log
+__pycache__/
+*.pyc
