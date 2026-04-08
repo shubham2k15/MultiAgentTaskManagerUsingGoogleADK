@@ -3,6 +3,8 @@ from dataclasses import dataclass
 from urllib.parse import urlencode
 
 from dotenv import load_dotenv
+import google.auth
+from google.auth.exceptions import DefaultCredentialsError
 
 
 load_dotenv()
@@ -48,6 +50,9 @@ def _strip_trailing_slash(value: str | None) -> str | None:
 class AppConfig:
     app_name: str = os.getenv("ADK_APP_NAME", "task_manager_agent")
     model: str = os.getenv("ADK_MODEL", "gemini-2.5-flash")
+    google_genai_use_vertexai: bool = _env_flag("GOOGLE_GENAI_USE_VERTEXAI")
+    google_cloud_project: str | None = _env_value("GOOGLE_CLOUD_PROJECT", "GCP_PROJECT", "GCLOUD_PROJECT")
+    google_cloud_location: str | None = _env_value("GOOGLE_CLOUD_LOCATION", default="global")
     enable_supabase_mcp: bool = _env_flag("ENABLE_SUPABASE_MCP", "ENABLE_FIRESTORE_MCP")
     allow_shared_google_account_fallback: bool = _env_flag(
         "ALLOW_SHARED_GOOGLE_ACCOUNT_FALLBACK",
@@ -139,6 +144,14 @@ class AppConfig:
         env = os.environ.copy()
         for name in _PROXY_ENV_NAMES:
             env.pop(name, None)
+        if self.google_genai_use_vertexai:
+            env.pop("GOOGLE_API_KEY", None)
+            env.pop("GEMINI_API_KEY", None)
+            env["GOOGLE_GENAI_USE_VERTEXAI"] = "TRUE"
+            if self.google_cloud_project:
+                env["GOOGLE_CLOUD_PROJECT"] = self.google_cloud_project
+            if self.google_cloud_location:
+                env["GOOGLE_CLOUD_LOCATION"] = self.google_cloud_location
         env["NO_PROXY"] = ",".join(
             filter(
                 None,
@@ -156,6 +169,26 @@ class AppConfig:
         )
         env["no_proxy"] = env["NO_PROXY"]
         return env
+
+    def validate_startup(self) -> list[str]:
+        issues: list[str] = []
+        if self.google_genai_use_vertexai:
+            if not self.google_cloud_project:
+                issues.append(
+                    "Missing `GOOGLE_CLOUD_PROJECT` for Vertex AI. Set it in `.env`."
+                )
+            if not self.google_cloud_location:
+                issues.append(
+                    "Missing `GOOGLE_CLOUD_LOCATION` for Vertex AI. Set it in `.env`, for example `global`."
+                )
+            try:
+                google.auth.default()
+            except DefaultCredentialsError:
+                issues.append(
+                    "Application Default Credentials not found. Run `gcloud auth application-default login` "
+                    "or set `GOOGLE_APPLICATION_CREDENTIALS` to a service-account JSON file."
+                )
+        return issues
 
 
 settings = AppConfig()

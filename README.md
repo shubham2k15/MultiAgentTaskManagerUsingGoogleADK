@@ -32,7 +32,9 @@ ADK_MODEL=gemini-2.5-flash
 ENABLE_SUPABASE_MCP=TRUE
 ALLOW_SHARED_GOOGLE_ACCOUNT_FALLBACK=FALSE
 
-GOOGLE_API_KEY=your_gemini_api_key
+GOOGLE_GENAI_USE_VERTEXAI=TRUE
+GOOGLE_CLOUD_PROJECT=your_gcp_project_id
+GOOGLE_CLOUD_LOCATION=global
 
 GOOGLE_CLIENT_ID=your_google_oauth_client_id
 GOOGLE_CLIENT_SECRET=your_google_oauth_client_secret
@@ -52,6 +54,7 @@ SUPABASE_SCHEMA=public
 ```
 
 Use `ALLOW_SHARED_GOOGLE_ACCOUNT_FALLBACK=TRUE` only if you intentionally want one shared admin Google account from `.env`. Leave it `FALSE` for multi-user deployments.
+This README assumes Vertex AI mode for Gemini access. Make sure the Vertex AI API is enabled in your GCP project and that local credentials are available through Application Default Credentials.
 
 ## Local setup
 
@@ -61,7 +64,21 @@ Use `ALLOW_SHARED_GOOGLE_ACCOUNT_FALLBACK=TRUE` only if you intentionally want o
 pip install -r requirements.txt
 ```
 
-2. Configure Supabase credentials in `.env`:
+2. Configure Vertex AI access for local development:
+
+```powershell
+gcloud auth application-default login
+```
+
+Set these in `.env`:
+
+- `GOOGLE_GENAI_USE_VERTEXAI=TRUE`
+- `GOOGLE_CLOUD_PROJECT`
+- `GOOGLE_CLOUD_LOCATION`
+
+Your GCP project should have Vertex AI enabled, and the authenticated identity should be allowed to use it.
+
+3. Configure Supabase credentials in `.env`:
 
 - `SUPABASE_URL`
 - `SUPABASE_SERVICE_ROLE_KEY`
@@ -70,13 +87,13 @@ pip install -r requirements.txt
 
 Before starting the app, create the required tables in your Supabase project by running [`supabase_schema.sql`](/c:/Users/SHUBHAM/Downloads/adk_proj/adk_agent_project/supabase_schema.sql).
 
-3. Verify Supabase:
+4. Verify Supabase:
 
 ```powershell
 python verify_supabase.py
 ```
 
-4. Start the local API server:
+5. Start the local API server:
 
 ```powershell
 python main.py

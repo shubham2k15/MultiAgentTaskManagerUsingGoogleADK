@@ -9,16 +9,26 @@ from fastapi import Query
 from fastapi.responses import HTMLResponse, RedirectResponse
 from google.adk.cli.fast_api import get_fast_api_app
 
+from task_manager_agent.config import settings
 from task_manager_agent.google_workspace import exchange_google_oauth_code, get_google_oauth_authorization_url
 
 
 BASE_DIR = Path(__file__).resolve().parent
+os.environ.update(settings.sanitized_env)
 
 app = get_fast_api_app(
     agents_dir=str(BASE_DIR),
     web=True,
     auto_create_session=True,
 )
+
+
+@app.on_event("startup")
+async def validate_app_startup() -> None:
+    issues = settings.validate_startup()
+    if issues:
+        joined = "\n- ".join(["Startup configuration error:"] + issues)
+        raise RuntimeError(joined)
 
 
 @app.get("/auth/google/start")
